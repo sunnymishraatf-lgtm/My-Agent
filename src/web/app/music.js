@@ -350,6 +350,36 @@
     refreshSections();
   }
 
+  /**
+   * Pure helper: group history (newest first) into day buckets —
+   * Today / Yesterday / This week / Earlier. Entries without a
+   * timestamp land in Earlier. Empty buckets are omitted; order
+   * inside each bucket is preserved.
+   */
+  function groupHistory(list, now) {
+    var ref = typeof now === "number" ? now : Date.now();
+    var startOfDay = new Date(ref);
+    startOfDay.setHours(0, 0, 0, 0);
+    var today = startOfDay.getTime();
+    var yesterday = today - 86400000;
+    var weekAgo = today - 6 * 86400000;
+    var buckets = [
+      { label: "Today", items: [] },
+      { label: "Yesterday", items: [] },
+      { label: "This week", items: [] },
+      { label: "Earlier", items: [] },
+    ];
+    (list || []).forEach(function (h) {
+      if (!h || !h.id) return;
+      var ts = typeof h.ts === "number" ? h.ts : 0;
+      if (ts >= today) buckets[0].items.push(h);
+      else if (ts >= yesterday) buckets[1].items.push(h);
+      else if (ts >= weekAgo) buckets[2].items.push(h);
+      else buckets[3].items.push(h);
+    });
+    return buckets.filter(function (b) { return b.items.length > 0; });
+  }
+
   function readPlaylists() {
     try {
       var raw = localStorage.getItem(PLAYLISTS_KEY);
@@ -806,14 +836,17 @@
           "Nothing here yet — songs you actually play will show up here."));
         return;
       }
-      hist.forEach(function (t) {
-        hlist.appendChild(trackRow(t, {
-          removeLabel: "\u2715",
-          onRemove: function (item) {
-            saveHistory(readHistory().filter(function (h) { return h.id !== item.id; }));
-            refreshSections();
-          }
-        }));
+      groupHistory(hist).forEach(function (group) {
+        hlist.appendChild(el("h3", "music-hist-group", group.label));
+        group.items.forEach(function (t) {
+          hlist.appendChild(trackRow(t, {
+            removeLabel: "\u2715",
+            onRemove: function (item) {
+              saveHistory(readHistory().filter(function (h) { return h.id !== item.id; }));
+              refreshSections();
+            }
+          }));
+        });
       });
     }
     sectionEls.push(paintHistory);
@@ -1121,7 +1154,8 @@
         faHtmlFallback(url);
       }
       faPaintBar();
-      pushHistory({ id: t.faid, title: faLabel(t) });
+      saveHistory(pushHistory(readHistory(),
+        { id: t.faid, title: faLabel(t), ts: Date.now() }));
       refreshSections();
     }).catch(function (e) {
       if (g !== faGen) return;
@@ -1734,6 +1768,7 @@
       readHistory: readHistory,
       saveHistory: saveHistory,
       pushHistory: pushHistory,
+      groupHistory: groupHistory,
       readPlaylists: readPlaylists,
       savePlaylists: savePlaylists,
       addToPlaylist: addToPlaylist,

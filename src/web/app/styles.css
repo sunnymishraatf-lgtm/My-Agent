@@ -8577,6 +8577,11 @@ body.has-musicbar .view { padding-bottom: 84px; }
 .music-sec-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .music-sec-head h2 { margin: 0; }
 .music-history { display: flex; flex-direction: column; gap: 4px; }
+.music-hist-group {
+  margin: 12px 0 2px; font-size: 0.85em; font-weight: 600;
+  text-transform: uppercase; letter-spacing: 0.04em; opacity: 0.7;
+}
+.music-hist-group:first-child { margin-top: 4px; }
 .music-track {
   display: flex; align-items: center; gap: 10px;
   padding: 8px; border-radius: 8px;

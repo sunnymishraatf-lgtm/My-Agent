@@ -18,7 +18,7 @@ const appRoot = join(root, "src", "web", "app");
 describe("skills publishing", () => {
   it("publishes every skill markdown to public/skills/", () => {
     const srcFiles = readdirSync(srcDir).filter((f) => f.endsWith(".md")).sort();
-    expect(srcFiles.length).toBe(124);
+    expect(srcFiles.length).toBe(125);
     expect(existsSync(join(pubDir, "index.json"))).toBe(true);
     for (const f of srcFiles) {
       expect(existsSync(join(pubDir, f)), `${f} published`).toBe(true);
@@ -27,7 +27,7 @@ describe("skills publishing", () => {
 
   it("index.json has a name and description for every skill", () => {
     const index = JSON.parse(readFileSync(join(pubDir, "index.json"), "utf8"));
-    expect(index.length).toBe(124);
+    expect(index.length).toBe(125);
     const names = new Set<string>();
     for (const e of index) {
       expect(typeof e.name).toBe("string");

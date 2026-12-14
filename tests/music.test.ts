@@ -127,6 +127,7 @@ describe("music history + playlists (device-local)", () => {
     readHistory: () => Hist[];
     saveHistory: (l: Hist[]) => void;
     pushHistory: (l: Hist[], item: Hist) => Hist[];
+    groupHistory: (l: Hist[], now?: number) => { label: string; items: Hist[] }[];
     readPlaylists: () => Record<string, Hist[]>;
     savePlaylists: (p: Record<string, Hist[]>) => void;
     addToPlaylist: (name: string, id: string, title: string) => void;
@@ -200,6 +201,34 @@ describe("music history + playlists (device-local)", () => {
     expect(S.readPlaylists()["Focus"]?.map((t) => t.id)).toEqual(["v2"]);
     S.deletePlaylist("Gym");
     expect(Object.keys(S.readPlaylists())).toEqual(["Focus"]);
+  });
+
+  it("groupHistory buckets by day: Today / Yesterday / This week / Earlier", () => {
+    const S = loadWithStorage();
+    const now = new Date(2026, 11, 14, 15, 0, 0).getTime(); // local Dec 14, 3pm
+    const day = 86400000;
+    const groups = S.groupHistory([
+      { id: "today", title: "T", ts: now - 3600000 },
+      { id: "yday", title: "Y", ts: now - day },
+      { id: "week", title: "W", ts: now - 3 * day },
+      { id: "old", title: "O", ts: now - 30 * day },
+      { id: "nots", title: "N", ts: 0 },
+    ], now);
+    expect(groups.map((g) => g.label)).toEqual(
+      ["Today", "Yesterday", "This week", "Earlier"]);
+    expect(groups[0]?.items.map((h) => h.id)).toEqual(["today"]);
+    expect(groups[1]?.items.map((h) => h.id)).toEqual(["yday"]);
+    expect(groups[2]?.items.map((h) => h.id)).toEqual(["week"]);
+    expect(groups[3]?.items.map((h) => h.id)).toEqual(["old", "nots"]);
+    expect(S.groupHistory([], now)).toEqual([]);
+  });
+
+  it("free-music play records history through saveHistory(pushHistory(...))", () => {
+    // Regression: faPlayAt once called pushHistory(item) with one arg,
+    // which threw and surfaced a false "Couldn't play this track" error.
+    const src = readFileSync(join(root, "src", "web", "app", "music.js"), "utf8");
+    expect(src).not.toMatch(/^\s*pushHistory\(\{/m);
+    expect(src).toContain("saveHistory(pushHistory(readHistory(),");
   });
 
   it("corrupt storage degrades to empty state instead of throwing", () => {
